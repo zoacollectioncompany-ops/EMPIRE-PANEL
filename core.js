@@ -76,7 +76,7 @@ if (!window.API) {
 const DEFAULT_CFG = {
   title: 'EMPIRE PANEL', brand: 'EMPIRE', subtitle: 'Agency', currency: '$', logo_path: '',
   colors: { bg: '#06080d', panel: '#0d121c', gold: '#c8a45a', text: '#f1ede4', muted: '#8f96a6' },
-  banner: { interval: 5, fit: 'contain' },
+  banner: { interval: 3, fit: 'contain' },
   menu: [
     { key: 'home', label: 'Dashboard', on: true }, { key: 'models', label: 'Models', on: true },
     { key: 'finance', label: 'Finance', on: true }, { key: 'modelcosts', label: 'Model Costs', on: true },

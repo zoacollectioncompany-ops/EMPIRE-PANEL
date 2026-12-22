@@ -47,23 +47,55 @@ function AuthScreen() {
   </div></div>`;
 }
 
+function Gallery3({ items, pos, src, go }) {
+  const ref = useRef(null), [box, setBox] = useState(null), [ratio, setRatio] = useState({});
+  useEffect(() => {
+    const el = ref.current, m = () => setBox({ w: el.clientWidth, h: el.clientHeight }); m();
+    const ro = new ResizeObserver(m); ro.observe(el); return () => ro.disconnect();
+  }, []);
+  // repeat short lists so both sides are always filled
+  const n = items.length, reps = n > 1 ? Math.ceil(7 / n) : 1, N = n * reps, small = box && box.w < 640;
+  const SC = [1, small ? 0.86 : 0.83, 0.68, 0.56], OP = [1, 0.55, 0.28, 0], gap = small ? 12 : 16;
+  const size = (b) => { const r = ratio[b.id] || 0.75; let h = box.h, w = h * r; const max = box.w * (small ? 0.76 : 0.56); if (w > max) { w = max; h = w / r; } return { w, h }; };
+  const slots = [];
+  if (box) {
+    for (let k = 0; k < N; k++) {
+      let d = (((k - pos) % N) + N) % N; if (d > N / 2) d -= N;
+      if (Math.abs(d) > 3) continue;
+      const b = items[k % n]; slots.push({ b, d, key: b.id + ':' + Math.floor(k / n) + ':' + (pos + d - k) / N, ...size(b) });
+    }
+    [1, -1].forEach((dir) => {
+      let edge = 0;
+      slots.filter((q) => q.d * dir >= 0).sort((a, b) => Math.abs(a.d) - Math.abs(b.d)).forEach((q) => {
+        const half = (q.w * SC[Math.abs(q.d)]) / 2;
+        q.x = q.d === 0 ? 0 : dir * (edge + gap + half); edge = q.d === 0 ? half : edge + gap + half * 2;
+      });
+    });
+  }
+  return html`<div class="g3" ref=${ref}>${slots.map((q) => { const u = src(q.b), a = Math.abs(q.d); return html`<div key=${q.key} class=${'g3-i' + (q.d === 0 ? ' on' : '')} aria-hidden=${q.d !== 0} onClick=${q.d && a < 3 ? () => go(q.d) : null}
+      style=${`width:${q.w}px;height:${q.h}px;margin:${-q.h / 2}px 0 0 ${-q.w / 2}px;transform:translate3d(${q.x}px,0,0) scale(${SC[a]});opacity:${OP[a]};z-index:${3 - a}`}>
+      ${u && html`<img src=${u} alt=${q.d === 0 ? q.b.title || '' : ''} draggable=${false} onLoad=${(e) => { const r = e.target.naturalWidth / e.target.naturalHeight; if (r && ratio[q.b.id] !== r) setRatio((o) => ({ ...o, [q.b.id]: r })); }} />`}
+      ${q.b.title && html`<div class="g3-cap">${q.b.title}</div>`}</div>`; })}</div>`;
+}
 function Banner() {
   const items = S.data.banners.filter((b) => b.active).sort((a, b) => num(a.sort_order) - num(b.sort_order));
-  const [i, setI] = useState(0), [pause, setPause] = useState(false), [manage, setManage] = useState(false);
+  const [pos, setPos] = useState(0), [pause, setPause] = useState(false), [manage, setManage] = useState(false);
   const url = useUrls(items.map((b) => (b.path.startsWith('static:') ? null : b.path)));
   const src = (b) => (b.path.startsWith('static:') ? b.path.slice(7) : url(b.path));
-  const n = items.length, idx = n ? i % n : 0, sec = Math.max(2, num(S.cfg.banner.interval) || 5);
-  useEffect(() => { if (pause || n < 2) return; const t = setInterval(() => setI((x) => (x + 1) % n), sec * 1000); return () => clearInterval(t); }, [pause, n, sec]);
-  const stepBy = (d) => setI((idx + d + n) % n);
+  const n = items.length, idx = n ? ((pos % n) + n) % n : 0, sec = Math.max(2, num(S.cfg.banner.interval) || 3), fill = S.cfg.banner.fit === 'cover';
+  useEffect(() => { if (pause || manage || n < 2) return; const t = setInterval(() => setPos((x) => x + 1), sec * 1000); return () => clearInterval(t); }, [pause, manage, n, sec, pos]);
+  const stepBy = (d) => setPos((x) => x + d);
+  const jump = (k) => { let d = k - idx; if (d > n / 2) d -= n; if (d < -n / 2) d += n; stepBy(d); };
   const touch = useRef(0);
-  return html`<div class="banner" onMouseEnter=${() => setPause(true)} onMouseLeave=${() => setPause(false)}
-      onTouchStart=${(e) => { touch.current = e.touches[0].clientX; }} onTouchEnd=${(e) => { const dx = e.changedTouches[0].clientX - touch.current; if (n > 1 && Math.abs(dx) > 40) stepBy(dx < 0 ? 1 : -1); }}>
+  return html`<div class="banner" onPointerEnter=${(e) => { if (e.pointerType === 'mouse') setPause(true); }} onPointerLeave=${() => setPause(false)}
+      onTouchStart=${(e) => { touch.current = e.touches[0].clientX; }} onTouchEnd=${(e) => { const dx = e.changedTouches[0].clientX - touch.current; if (!manage && n > 1 && Math.abs(dx) > 40) stepBy(dx < 0 ? 1 : -1); }}>
     ${n === 0 && html`<div class="banner-empty"><${Logo} /><p>No banner images yet.</p></div>`}
     ${items.map((b, k) => { const s = src(b); return html`<div key=${b.id} class=${'slide' + (k === idx ? ' on' : '')} aria-hidden=${k !== idx}>
-      ${s && html`<div class="slide-bg" style=${`background-image:url("${s}")`}></div><img src=${s} alt=${b.title || ''} style=${'object-fit:' + (S.cfg.banner.fit === 'cover' ? 'cover' : 'contain')} />`}
-      ${b.title && html`<div class="slide-cap">${b.title}</div>`}</div>`; })}
+      ${s && html`<div class="slide-bg" style=${`background-image:url("${s}")`}></div>`}${s && fill && html`<img src=${s} alt=${b.title || ''} style="object-fit:cover" />`}
+      ${fill && b.title && html`<div class="slide-cap">${b.title}</div>`}</div>`; })}
+    ${n > 0 && !fill && html`<${Gallery3} items=${items} pos=${pos} src=${src} go=${stepBy} />`}
     ${n > 1 && html`<button class="nav prev" aria-label="Previous" onClick=${() => stepBy(-1)}><${Icon} n="left" /></button><button class="nav next" aria-label="Next" onClick=${() => stepBy(1)}><${Icon} n="right" /></button>
-      <div class="dots">${items.map((b, k) => html`<button key=${b.id} class=${k === idx ? 'on' : ''} aria-label=${'Image ' + (k + 1)} onClick=${() => setI(k)}></button>`)}</div>`}
+      <div class="dots">${items.map((b, k) => html`<button key=${b.id} class=${k === idx ? 'on' : ''} aria-label=${'Image ' + (k + 1)} onClick=${() => jump(k)}></button>`)}</div>`}
     ${secLv('home') >= 2 && html`<button class="btn ghost sm banner-manage" onClick=${() => setManage(true)}><${Icon} n="image" />Manage banner</button>`}
     ${manage && html`<${Modal} title="Banner management" wide onClose=${() => setManage(false)}><${BannerManager} /><//>`}
   </div>`;
@@ -81,7 +113,7 @@ function BannerManager() {
     <div class="row wrap">
       <button class="btn sm" onClick=${add}>+ Upload image</button><span class="grow"></span>
       ${isAdmin() && html`<label class="inl">Slide duration (s)<input type="number" min="2" max="60" value=${S.cfg.banner.interval} onInput=${(e) => setCfg((c) => { c.banner.interval = Math.max(2, parseFloat(e.target.value) || 5); })} /></label>
-        <label class="inl">Fit<select value=${S.cfg.banner.fit} onChange=${(e) => setCfg((c) => { c.banner.fit = e.target.value; })}><option value="contain">Fit without cropping</option><option value="cover">Fill the area</option></select></label>`}
+        <label class="inl">Fit<select value=${S.cfg.banner.fit} onChange=${(e) => setCfg((c) => { c.banner.fit = e.target.value; })}><option value="contain">Side-by-side gallery (no cropping)</option><option value="cover">Single photo, fill the area</option></select></label>`}
     </div>
     <p class="note">Drag to change the order. Images that are switched off are not shown in the rotation.</p>
     ${list.length === 0 && html`<${Empty} text="No banner images yet." />`}
