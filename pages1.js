@@ -159,7 +159,7 @@ function ModelsPage() {
   useSortable(ref, (o, n) => moveRec('models', list, o, n), dragOK, { handle: '.drag' });
   const csv = () => downloadCSV('models', ['Name', 'Status', 'Date of birth', '18+ confirmed', 'Total income', 'Total expenses'], list.map((x) => [x.name, x.status, fmtDate(x.birth_date), x.age_confirmed ? 'Yes' : 'No', sum(S.data.incomes.filter((r) => r.model_id === x.id)), sum(S.data.expenses.filter((r) => r.model_id === x.id))]));
   return html`<div class="page">
-    <${PageHead} title=${menuLabel('models')} sub=${all.length + ' model'}>
+    <${PageHead} title=${menuLabel('models')} sub=${all.length + (all.length === 1 ? ' model' : ' models')}>
       <button class="btn ghost sm" onClick=${csv}>CSV</button>
       ${secLv('models') >= 2 && mdlLv(null) >= 2 && html`<button class="btn" onClick=${() => setAdd(true)}>+ New model</button>`}
     <//>
@@ -168,7 +168,7 @@ function ModelsPage() {
     ${list.length === 0 && html`<${Empty} text=${all.length ? 'No models match your search.' : 'No models added yet.'} />`}
     <div class="mgrid" ref=${ref}>${list.map((x) => html`<a class="mcard" key=${x.id} href=${'#/model/' + x.id}>
       ${dragOK && html`<span class="drag" onClick=${(e) => e.preventDefault()}>⋮⋮</span>`}
-      <${Img} path=${x.avatar_path} thumb cls="avatar" />
+      <div class="ava-w"><${Avatar} m=${x} />${can('models', x.id) && html`<button class="cam" title="Change profile photo" aria-label="Change profile photo" onClick=${(e) => { e.preventDefault(); e.stopPropagation(); changeAvatar(x.id); }}><${Icon} n="camera" /></button>`}</div>
       <div class="mc-b"><strong>${x.name}</strong><div class="row"><${Badge} text=${x.status} tone=${statusTone(x.status)} /><${Badge} text="18+ verified" tone="gold" /></div>
         ${secLv('finance') >= 1 && html`<small>This month: ${fmtMoney(sum(S.data.incomes.filter((r) => r.model_id === x.id && monthKey(r.date) === m)))}</small>`}</div>
     </a>`)}</div>
@@ -186,10 +186,6 @@ function ModelPage({ id, tab }) {
   const by = (k) => S.data[k].filter((r) => r.model_id === id), fx = { model_id: id };
   const inc = sum(by('incomes')), exp = sum(by('expenses')), deal = by('deals').sort((a, b) => cmp(b.start_date, a.start_date))[0];
   const canM = can('models', id);
-  const setAvatar = async () => {
-    const [f] = await pickFiles('image/*'); if (!f) return;
-    try { const path = await uploadTo(`models/${id}/avatar`, f); const tb = await makeThumb(f, 360); if (tb) await API.upload(path + '__t.jpg', tb); await patchRec('models', id, { avatar_path: path }); } catch (e) { fail(e); }
-  };
   let body = null;
   if (cur === 'deals') body = html`<${DataTable} entKey="deals" rows=${by('deals')} fixed=${fx} />`;
   else if (cur === 'incomes') body = html`<${DataTable} entKey="incomes" rows=${by('incomes')} fixed=${fx} csvName=${'income-' + slugify(x.name)} />`;
@@ -200,12 +196,12 @@ function ModelPage({ id, tab }) {
   return html`<div class="page">
     <a class="back" href="#/models">‹ ${menuLabel('models')}</a>
     <div class="mhead">
-      <div class=${'avatar-w' + (canM ? ' can' : '')} onClick=${canM ? setAvatar : null} title=${canM ? 'Change profile photo' : ''}><${Img} path=${x.avatar_path} thumb cls="avatar lg" /></div>
+      <div class="ava-w lg"><${Avatar} m=${x} lg />${canM && html`<button class="cam" title="Change profile photo" aria-label="Change profile photo" onClick=${(e) => { e.preventDefault(); e.stopPropagation(); changeAvatar(id); }}><${Icon} n="camera" /></button>`}</div>
       <div class="mh-b"><h1>${x.name}</h1>
         <div class="row wrap"><${Badge} text=${x.status} tone=${statusTone(x.status)} /><${Badge} text=${'18+ verified · age ' + (ageOf(x.birth_date) || '') + ''} tone="gold" />
           ${deal && deal.commission_rate != null && html`<${Badge} text=${'Commission ' + fmtNum(deal.commission_rate) + '%'} />`}</div>
         ${x.notes && html`<p class="muted">${x.notes}</p>`}</div>
-      ${canM && html`<button class="btn ghost sm" onClick=${() => setEdit(true)}>Edit profile</button>`}
+      ${canM && html`<div class="row wrap"><button class="btn ghost sm" onClick=${() => changeAvatar(id)}><${Icon} n="camera" />${x.avatar_path ? 'Change photo' : 'Add photo'}</button><button class="btn ghost sm" onClick=${() => setEdit(true)}>Edit profile</button></div>`}
     </div>
     ${can('finance', id, 1) && html`<div class="stats"><${Stat} label="Total income" n=${inc} money /><${Stat} label="Total expenses" n=${exp} money /><${Stat} label="Net profit" n=${inc - exp} money tone=${inc - exp < 0 ? 'neg' : 'gold'} /></div>`}
     <${Tabs} tabs=${tabs.map((t) => [t.key, t.label])} value=${cur} onChange=${(k) => go(`#/model/${id}/${k}`)} />

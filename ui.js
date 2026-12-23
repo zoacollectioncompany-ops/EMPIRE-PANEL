@@ -2,7 +2,7 @@
 /* EMPIRE PANEL */
 
 function Modal({ title, onClose, wide, children, foot }) {
-  useEffect(() => { const h = (e) => { if (e.key === 'Escape' && !S.dialog) onClose(); }; addEventListener('keydown', h); return () => removeEventListener('keydown', h); }, []);
+  useEffect(() => { const h = (e) => { if (e.key === 'Escape' && !S.dialog && !S.crop) onClose(); }; addEventListener('keydown', h); return () => removeEventListener('keydown', h); }, []);
   return html`<div class="ov" onMouseDown=${(e) => { if (e.target === e.currentTarget) onClose(); }}>
     <div class=${'modal' + (wide ? ' wide' : '')} role="dialog" aria-label=${title}>
       <div class="mh"><h3>${title}</h3><button class="x" aria-label="Close" onClick=${onClose}>×</button></div>
@@ -13,6 +13,7 @@ function Modal({ title, onClose, wide, children, foot }) {
 function Overlays() {
   const d = S.dialog;
   return html`
+    ${S.crop && html`<${CropDialog} ...${S.crop} />`}
     ${d && html`<div class="ov top"><div class="modal sm" role="alertdialog">
       <div class="mb"><p class="confirm">${d.msg}</p></div>
       <div class="mf"><button class="btn ghost" onClick=${() => d.res(false)}>Cancel</button><button class="btn danger" onClick=${() => d.res(true)}>${d.okLabel}</button></div>
@@ -39,7 +40,7 @@ const ICON = {
   proof: 'm12 3 2.7 5.6 6.100.8-4.500 4.300 1.100 6.100L12 16.900 6.600 19.800l1.100-6.100L3.200 9.400l6.100-.8L12 3Z', social: 'M4 10v4h3l6 4V6l-6 4H4ZM16.500 9a4 4 0 0 1 0 6M19 6.500a8 8 0 0 1 0 11',
   templates: 'M5 5h14a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1h-8l-5 4v-4H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1ZM8 9.500h8M8 12.500h5', recruiting: 'M14 19v-1.500a3.500 3.500 0 0 0-3.500-3.500h-4A3.500 3.500 0 0 0 3 17.500V19M8.500 10a3.500 3.500 0 1 0 0-7 3.500 3.500 0 0 0 0 7ZM19 8v6M22 11h-6',
   users: 'M12 3 5 6v5c0 4.500 3 8 7 10 4-2 7-5.500 7-10V6l-7-3ZM9.500 12l2 2 3.500-4', history: 'M12 21a9 9 0 1 0-9-9M3 12V7M3 12h5M12 7.500V12l3 2', settings: 'M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6ZM19.400 13.500a1.500 1.500 0 0 0 .300 1.700l.100.100a1.800 1.800 0 1 1-2.600 2.600l-.100-.100a1.500 1.500 0 0 0-2.500 1.100V19a1.800 1.800 0 1 1-3.600 0v-.100a1.500 1.500 0 0 0-2.600-1l-.100.100a1.800 1.800 0 1 1-2.500-2.600l.100-.100a1.500 1.500 0 0 0-1.100-2.500H5a1.800 1.800 0 1 1 0-3.600h.100a1.500 1.500 0 0 0 1-2.600l-.100-.100A1.800 1.800 0 1 1 8.600 3.900l.100.100a1.500 1.500 0 0 0 2.500-1.100V3a1.800 1.800 0 1 1 3.600 0v.100a1.500 1.500 0 0 0 2.600 1l.100-.100a1.800 1.800 0 1 1 2.500 2.600l-.100.100a1.500 1.500 0 0 0 1.100 2.500H21a1.800 1.800 0 1 1 0 3.600h-.100a1.500 1.500 0 0 0-1.500.700Z',
-  custom: 'M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z', menu: 'M4 7h16M4 12h16M4 17h16', left: 'm14.500 6-6 6 6 6', right: 'm9.500 6 6 6-6 6', lock: 'M6 11h12v9H6zM8.500 11V8a3.500 3.500 0 0 1 7 0v3', logout: 'M10 4H5v16h5M15 8l4 4-4 4M19 12H9',
+  custom: 'M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z', camera: 'M4 8h3.5L9 5.5h6L16.5 8H20a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1ZM12 16.5a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7Z', menu: 'M4 7h16M4 12h16M4 17h16', left: 'm14.500 6-6 6 6 6', right: 'm9.500 6 6 6-6 6', lock: 'M6 11h12v9H6zM8.500 11V8a3.500 3.500 0 0 1 7 0v3', logout: 'M10 4H5v16h5M15 8l4 4-4 4M19 12H9',
   image: 'M4 5h16v14H4zM4 16l4.500-4.500 3.500 3.500 3-3 5 5M9 9.500a1 1 0 1 0 0-2 1 1 0 0 0 0 2Z', out: 'M12 16V4M7 9l5-5 5 5M4 20h16', trend: 'M3 17 9 11l4 4 8-8M15 7h6v6',
 };
 const Icon = ({ n }) => html`<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d=${(ICON[n] || ICON.custom)} /></svg>`;
@@ -145,6 +146,43 @@ function validate(entKey, ent, fields, v) {
   return null;
 }
 
+function Avatar({ m, lg, preview }) {
+  const cls = 'avatar' + (lg ? ' lg' : '');
+  if (preview) return html`<img class=${cls} src=${preview} alt="" />`;
+  return m.avatar_path ? html`<${Img} path=${m.avatar_path} cls=${cls} alt=${m.name || ''} />` : html`<div class=${cls + ' ava-0'}>${m.name ? initials(m.name) : html`<${Icon} n="models" />`}</div>`;
+}
+/* pick a photo, crop it to a square, resolve with a JPEG blob (null when cancelled) */
+async function pickAvatar() {
+  const [f] = await pickFiles('image/*'); if (!f) return null;
+  let bmp; try { bmp = await createImageBitmap(f); } catch (_) { toast('This image format could not be read. Use a JPG, PNG or WebP photo.', { type: 'err' }); return null; }
+  return new Promise((res) => { S.crop = { bmp, res: (b) => { S.crop = null; bmp.close(); bump(); res(b); } }; bump(); });
+}
+async function saveAvatar(id, blob) {
+  const path = await uploadTo(`models/${id}/avatar`, new File([blob], 'photo.jpg', { type: 'image/jpeg' }));
+  return patchRec('models', id, { avatar_path: path });
+}
+const changeAvatar = async (id) => { try { const b = await pickAvatar(); if (b) await saveAvatar(id, b); } catch (e) { fail(e); } };
+const removeAvatar = async (id) => { if (await confirmDlg('Remove this profile photo?', 'Remove')) try { await patchRec('models', id, { avatar_path: null }); } catch (e) { fail(e); } };
+function CropDialog({ bmp, res }) {
+  const w = bmp.width, h = bmp.height, side = Math.min(w, h), cv = useRef(null), drag = useRef(null);
+  const [p, setP] = useState({ z: 1, x: w / 2, y: h > w ? side / 2 + (h - w) * 0.2 : h / 2 });
+  const fit = (q) => { const z = Math.min(4, Math.max(1, q.z)), a = side / z / 2; return { z, x: Math.min(w - a, Math.max(a, q.x)), y: Math.min(h - a, Math.max(a, q.y)) }; };
+  const paint = (c, size) => { const s = side / p.z, g = c.getContext('2d'); c.width = c.height = size; g.imageSmoothingQuality = 'high'; g.fillStyle = '#0d121c'; g.fillRect(0, 0, size, size); g.drawImage(bmp, p.x - s / 2, p.y - s / 2, s, s, 0, 0, size, size); };
+  useEffect(() => { paint(cv.current, 560); }, [p]);
+  useEffect(() => { const k = (e) => { if (e.key === 'Escape') res(null); }; addEventListener('keydown', k); return () => removeEventListener('keydown', k); }, []);
+  const save = () => { const c = document.createElement('canvas'); paint(c, 640); c.toBlob((b) => res(b), 'image/jpeg', 0.88); };
+  return html`<div class="ov top"><div class="modal sm" role="dialog" aria-label="Position photo">
+    <div class="mh"><h3>Position photo</h3><button class="x" aria-label="Close" onClick=${() => res(null)}>×</button></div>
+    <div class="mb crop"><div class="crop-w"
+        onPointerDown=${(e) => { e.currentTarget.setPointerCapture(e.pointerId); drag.current = { x: e.clientX, y: e.clientY }; }}
+        onPointerMove=${(e) => { const d = drag.current; if (!d) return; const k = side / p.z / e.currentTarget.clientWidth, dx = (e.clientX - d.x) * k, dy = (e.clientY - d.y) * k; drag.current = { x: e.clientX, y: e.clientY }; setP((q) => fit({ ...q, x: q.x - dx, y: q.y - dy })); }}
+        onPointerUp=${() => { drag.current = null; }} onPointerCancel=${() => { drag.current = null; }}>
+        <canvas ref=${cv}></canvas></div>
+      <label class="crop-z"><span>Zoom</span><input type="range" min="1" max="4" step="0.01" value=${p.z} onInput=${(e) => { const z = parseFloat(e.target.value); setP((q) => fit({ ...q, z })); }} /></label>
+      <p class="note c">Drag the photo to position the face inside the circle.</p></div>
+    <div class="mf"><button class="btn ghost" onClick=${() => res(null)}>Cancel</button><button class="btn" onClick=${save}>Save photo</button></div>
+  </div></div>`;
+}
 function RecordForm({ entKey, row, fixed, onClose, title, onCreated, extra }) {
   const ent = entOf(entKey);
   const fields = fieldsOf(entKey).filter((f) => !(fixed && f.k in fixed));
@@ -152,6 +190,8 @@ function RecordForm({ entKey, row, fixed, onClose, title, onCreated, extra }) {
   const [v, setVal] = useState(() => (row ? { ...row } : { ...defaultsFor(ent, fields), ...(fixed || {}) }));
   const [st, setSt] = useState('');
   const pending = useRef({}), timer = useRef(null), latest = useRef(v);
+  const [photo, setPhoto] = useState(null);
+  useEffect(() => () => { if (photo) URL.revokeObjectURL(photo.url); }, [photo]);
   const mId = entKey === 'models' ? (row && row.id) : v.model_id;
   const ro = !can(ent.sec, mId);
 
@@ -172,15 +212,20 @@ function RecordForm({ entKey, row, fixed, onClose, title, onCreated, extra }) {
   const close = async () => { if (timer.current) await save(); onClose(); };
   const add = async () => {
     const err = validate(entKey, ent, fields, v); if (err) return setSt(err);
-    try { const r = await createRec(entKey, v); onClose(); if (onCreated) onCreated(r); } catch (e) { fail(e); }
+    try { const r = await createRec(entKey, v); if (photo) await saveAvatar(r.id, photo.blob).catch(fail); onClose(); if (onCreated) onCreated(r); } catch (e) { fail(e); }
   };
   const del = async () => { clearTimeout(timer.current); timer.current = null; try { if (await removeRec(entKey, row.id)) onClose(); } catch (e) { fail(e); } };
 
+  const live = (entKey === 'models' && row && S.data.models.find((x) => x.id === row.id)) || row || v;
+  const pickPhoto = async () => { if (!isNew) return changeAvatar(row.id); const b = await pickAvatar(); if (b) setPhoto({ blob: b, url: URL.createObjectURL(b) }); };
   const foot = isNew
     ? html`<span class="st err">${st}</span><button class="btn ghost" onClick=${onClose}>Cancel</button><button class="btn" onClick=${add}>Add</button>`
     : html`${!ro && html`<button class="btn danger ghost" onClick=${del}>Delete</button>`}<span class=${'st' + (/required|under 18|Could not save/.test(st) ? ' err' : '')}>${st || (ro ? 'View only' : 'Changes are saved automatically')}</span><button class="btn" onClick=${close}>Close</button>`;
   return html`<${Modal} title=${title || (isNew ? 'New ' + ent.label.toLowerCase() : 'Edit ' + ent.label.toLowerCase())} onClose=${close} foot=${foot} wide=${!!extra}>
     ${extra && row && extra(row, 'top')}
+    ${entKey === 'models' && html`<div class="ava-f"><${Avatar} m=${isNew ? v : live} lg preview=${photo && photo.url} /><div><strong>Profile photo</strong>
+      ${!ro && html`<div class="row wrap"><button class="btn ghost sm" onClick=${pickPhoto}><${Icon} n="camera" />${(isNew ? photo : live.avatar_path) ? 'Change photo' : 'Add photo'}</button>
+        ${(isNew ? photo : live.avatar_path) && html`<button class="btn danger ghost sm" onClick=${() => (isNew ? setPhoto(null) : removeAvatar(row.id))}>Remove</button>`}</div>`}</div></div>`}
     <div class="form">${fields.map((f) => html`<${Field} key=${f.k} f=${f} value=${getV(ent, v, f)} onChange=${(x) => change(f, x)} ro=${ro} modelId=${v.model_id} />`)}</div>
     ${entKey === 'models' && row && row.age_confirmed_at && html`<p class="note">18+ confirmed: ${fmtDT(row.age_confirmed_at)}</p>`}
     ${extra && row && extra(row, 'bottom')}
