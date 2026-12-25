@@ -107,6 +107,7 @@ const DEFAULT_CFG = {
   texts: {
     home_welcome: 'Welcome back', card_income: 'Income this month', card_expense: 'Expenses this month', card_net: 'Net profit',
     card_models: 'Active models', card_recruiting: 'Recruiting in progress', login_note: 'Authorised access only',
+    acct_model: 'Model', acct_company: 'Company', acct_recruitment: 'Recruitment',
   },
   fields: {}, custom_fields: {}, custom_sections: [],
 };
@@ -118,6 +119,7 @@ const LIST_LABELS = {
 const TEXT_LABELS = {
   home_welcome: 'Home greeting', card_income: 'Card: income', card_expense: 'Card: expenses', card_net: 'Card: net profit',
   card_models: 'Card: active models', card_recruiting: 'Card: recruiting', login_note: 'Login screen note',
+  acct_model: 'Account type: model', acct_company: 'Account type: company', acct_recruitment: 'Account type: recruitment',
 };
 const SECTION_KEYS = [
   ['home', 'Home and banner'], ['models', 'Model profiles'], ['deals', 'Deals'], ['finance', 'Finance (income and expenses)'],
@@ -155,6 +157,7 @@ const ENT = {
     { k: 'model_id', l: 'Model', t: 'model', optional: 1 }, { k: 'date', l: 'Date', t: 'date', req: 1 },
     { k: 'category', l: 'Category', t: 'select', list: 'expense_categories' }, { k: 'amount', l: 'Amount', t: 'money', req: 1 }, { k: 'note', l: 'Note', t: 'text' }] },
   social: { sec: 'social', label: 'Account', byModel: 1, fields: [
+    { k: 'account_type', l: 'Account type', t: 'acct', req: 1 },
     { k: 'model_id', l: 'Model', t: 'model', req: 1 }, { k: 'platform', l: 'Platform', t: 'select', list: 'platforms' },
     { k: 'username', l: 'Username', t: 'text', req: 1 }, { k: 'url', l: 'Link', t: 'text', noCol: 1 },
     { k: 'followers', l: 'Followers', t: 'number' }, { k: 'status', l: 'Account status', t: 'select', list: 'account_statuses' }, { k: 'notes', l: 'Notes', t: 'area' }] },
@@ -226,7 +229,7 @@ function mdlLv(id) {
   const m = (p.perms || {}).models || {};
   return Math.min(p.role === 'viewer' ? 1 : 2, lvOf((id && (m.ids || {})[id]) || m.default || 'edit'));
 }
-const can = (sec, modelId, need = 2) => Math.min(secLv(sec), mdlLv(modelId)) >= need;
+const can = (sec, modelId, need = 2) => (sec === 'social' && modelId === null ? secLv(sec) : Math.min(secLv(sec), mdlLv(modelId))) >= need;
 const isAdmin = () => !!S.profile && S.profile.role === 'admin';
 
 const uid = () => (crypto.randomUUID ? crypto.randomUUID() : 'x' + Date.now() + Math.random().toString(16).slice(2));
@@ -240,6 +243,10 @@ const fmtNum = (n) => new Intl.NumberFormat('en-US', { maximumFractionDigits: 2 
 const fmtMoney = (n) => (num(n) < 0 ? '−' : '') + S.cfg.currency + new Intl.NumberFormat('en-US', { minimumFractionDigits: 0, maximumFractionDigits: 2 }).format(Math.abs(num(n)));
 const sum = (rows, k = 'amount') => rows.reduce((a, r) => a + num(r[k]), 0);
 const modelName = (id) => { const m = S.data.models.find((x) => x.id === id); return m ? m.name : id ? '—' : 'General'; };
+const ACCT = ['model', 'company', 'recruitment'];
+const acctOf = (a) => a.account_type || 'model';
+const acctLabel = (k) => S.cfg.texts['acct_' + k] || k;
+const acctOwner = (a) => (acctOf(a) === 'model' ? modelName(a.model_id) : acctLabel(acctOf(a)));
 const stageLabel = (k) => { const s = S.cfg.stages.find((x) => x.key === k); return s ? s.label : k; };
 const monthKey = (d) => String(d).slice(0, 7);
 function weekKey(d) { const x = new Date(d + 'T00:00:00Z'); const wd = (x.getUTCDay() + 6) % 7; x.setUTCDate(x.getUTCDate() - wd); return x.toISOString().slice(0, 10); }
@@ -257,6 +264,7 @@ function showVal(f, v) {
     case 'check': return v ? 'Yes' : 'No';
     case 'model': return modelName(v);
     case 'stage': return stageLabel(v);
+    case 'acct': return acctLabel(v);
     case 'tags': return (v || []).join(', ');
     case 'files': return (v || []).length ? (v || []).length + ' belge' : '';
     case 'image': return v ? 'Yes' : '';

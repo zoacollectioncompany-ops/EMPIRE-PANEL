@@ -145,7 +145,7 @@ function HomePage() {
       ${secLv('recruiting') >= 1 && html`<section class="card"><h3>Upcoming follow-ups</h3>
         ${follow.length === 0 ? html`<${Empty} text="No follow-ups in the next 7 days." />` : follow.map((c) => html`<a class="li" href="#/recruiting"><span class="lb"><i class="ini">${initials(c.name)}</i><span>${c.name}<small>${stageLabel(c.stage)}</small></span></span><${Badge} text=${fmtDate(c.follow_up)} tone=${c.follow_up < today() ? 'bad' : 'warn'} /></a>`)}</section>`}
       ${secLv('social') >= 1 && html`<section class="card"><h3>Account alerts</h3>
-        ${alerts.length === 0 ? html`<${Empty} text="No restricted or suspended accounts." />` : alerts.map((a) => html`<a class="li" href="#/social"><span class="lb"><i class="ini">${initials(modelName(a.model_id))}</i><span>${modelName(a.model_id)}<small>${a.platform || ''} · ${a.username || ''}</small></span></span><${Badge} text=${a.status} tone=${statusTone(a.status)} /></a>`)}</section>`}
+        ${alerts.length === 0 ? html`<${Empty} text="No restricted or suspended accounts." />` : alerts.map((a) => html`<a class="li" href="#/social"><span class="lb"><i class="ini">${initials(acctOwner(a))}</i><span>${acctOwner(a)}<small>${a.platform || ''} · ${a.username || ''}</small></span></span><${Badge} text=${a.status} tone=${statusTone(a.status)} /></a>`)}</section>`}
     </div>
   </div>`;
 }
@@ -190,7 +190,7 @@ function ModelPage({ id, tab }) {
   if (cur === 'deals') body = html`<${DataTable} entKey="deals" rows=${by('deals')} fixed=${fx} />`;
   else if (cur === 'incomes') body = html`<${DataTable} entKey="incomes" rows=${by('incomes')} fixed=${fx} csvName=${'income-' + slugify(x.name)} />`;
   else if (cur === 'expenses') body = html`<${DataTable} entKey="expenses" rows=${by('expenses')} fixed=${fx} csvName=${'expenses-' + slugify(x.name)} />`;
-  else if (cur === 'social') body = html`<${DataTable} entKey="social" rows=${by('social')} fixed=${fx} />`;
+  else if (cur === 'social') body = html`<${DataTable} entKey="social" rows=${by('social')} fixed=${{ ...fx, account_type: 'model' }} />`;
   else if (cur === 'fans') body = html`<${DataTable} entKey="fans" rows=${by('fans')} fixed=${fx} extra=${(row, pos) => (pos === 'bottom' ? html`<${FanNotes} fan=${row} />` : null)} />`;
   else if (cur === 'photos') body = html`<${Gallery} modelId=${id} />`;
   return html`<div class="page">

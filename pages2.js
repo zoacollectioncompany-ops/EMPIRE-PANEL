@@ -118,29 +118,30 @@ function accWarnings(a) {
   return w;
 }
 function SocialPage() {
-  const [q, setQ] = useState(''), [flt, setFlt] = useState({ model: '', platform: '', status: '' }), [onlyW, setOnlyW] = useState(false), [edit, setEdit] = useState(null);
-  const ql = q.trim().toLocaleLowerCase('tr'), ok = secLv('social') >= 2;
-  const all = S.data.social.slice().sort((a, b) => modelName(a.model_id).localeCompare(modelName(b.model_id), 'tr') || num(a.sort_order) - num(b.sort_order));
-  const list = all.filter((a) => (!flt.model || a.model_id === flt.model) && (!flt.platform || a.platform === flt.platform) && (!flt.status || a.status === flt.status) && (!onlyW || accWarnings(a).length) && (!ql || [modelName(a.model_id), a.platform, a.username, a.notes].join(' ').toLocaleLowerCase('tr').includes(ql)));
+  const [q, setQ] = useState(''), [flt, setFlt] = useState({ model: '', platform: '', status: '' }), [onlyW, setOnlyW] = useState(false), [edit, setEdit] = useState(null), [type, setType] = useState('');
+  const ql = q.trim().toLocaleLowerCase('tr'), ok = secLv('social') >= 2, showType = !type, showModel = !type || type === 'model';
+  const all = S.data.social.slice().sort((a, b) => ACCT.indexOf(acctOf(a)) - ACCT.indexOf(acctOf(b)) || acctOwner(a).localeCompare(acctOwner(b), 'tr') || num(a.sort_order) - num(b.sort_order));
+  const list = all.filter((a) => (!type || acctOf(a) === type) && (!showModel || !flt.model || a.model_id === flt.model) && (!flt.platform || a.platform === flt.platform) && (!flt.status || a.status === flt.status) && (!onlyW || accWarnings(a).length) && (!ql || [acctOwner(a), acctLabel(acctOf(a)), a.platform, a.username, a.notes].join(' ').toLocaleLowerCase('tr').includes(ql)));
   const delta = (a) => (a.prev_followers == null ? null : a.followers - a.prev_followers);
   const cur = edit && edit !== 'new' ? all.find((a) => a.id === edit) : null;
-  const csv = () => downloadCSV('social-media-status', ['Model', 'Platform', 'Username', 'Followers', 'Previous', 'Change', 'Status', 'Alerts', 'Notes'], list.map((a) => [modelName(a.model_id), a.platform, a.username, a.followers, a.prev_followers, delta(a), a.status, accWarnings(a).map((w) => w[0]).join(', '), a.notes]));
+  const csv = () => downloadCSV('social-media-status', ['Account type', 'Model', 'Platform', 'Username', 'Followers', 'Previous', 'Change', 'Status', 'Alerts', 'Notes'], list.map((a) => [acctLabel(acctOf(a)), acctOf(a) === 'model' ? modelName(a.model_id) : '', a.platform, a.username, a.followers, a.prev_followers, delta(a), a.status, accWarnings(a).map((w) => w[0]).join(', '), a.notes]));
   const up = (k) => (e) => setFlt({ ...flt, [k]: e.target.value });
   return html`<div class="page">
     <${PageHead} title=${menuLabel('social')} sub=${`${all.length} accounts · ${all.filter((a) => accWarnings(a).length).length} with alerts`}><button class="btn ghost sm" onClick=${csv}>CSV</button>${ok && html`<button class="btn" onClick=${() => setEdit('new')}>+ Add account</button>`}<//>
+    <${Tabs} value=${type} onChange=${setType} tabs=${[['', `All (${all.length})`]].concat(ACCT.map((k) => [k, `${acctLabel(k)} accounts (${all.filter((a) => acctOf(a) === k).length})`]))} />
     <div class="tb"><input class="search" type="search" placeholder="Search…" value=${q} onInput=${(e) => setQ(e.target.value)} />
-      <select value=${flt.model} onChange=${up('model')}><option value="">Model: all</option>${S.data.models.map((m) => html`<option value=${m.id}>${m.name}</option>`)}</select>
+      ${showModel && html`<select value=${flt.model} onChange=${up('model')}><option value="">Model: all</option>${S.data.models.map((m) => html`<option value=${m.id}>${m.name}</option>`)}</select>`}
       <select value=${flt.platform} onChange=${up('platform')}><option value="">Platform: all</option>${S.cfg.lists.platforms.map((p) => html`<option>${p}</option>`)}</select>
       <select value=${flt.status} onChange=${up('status')}><option value="">Status: all</option>${S.cfg.lists.account_statuses.map((p) => html`<option>${p}</option>`)}</select>
       <label class="chk"><input type="checkbox" checked=${onlyW} onChange=${(e) => setOnlyW(e.target.checked)} /><span>Alerts only</span></label></div>
-    ${list.length === 0 ? html`<${Empty} text=${all.length ? 'No accounts match the filters.' : 'No accounts added yet.'} />` : html`<div class="tw"><table><thead><tr><th>Model</th><th>Platform</th><th>Username</th><th class="r">Followers</th><th class="r">Change</th><th>Status</th><th>Alerts</th></tr></thead>
+    ${list.length === 0 ? html`<${Empty} text=${all.some((a) => !type || acctOf(a) === type) ? 'No accounts match the filters.' : 'No accounts added yet.'} />` : html`<div class="tw"><table><thead><tr>${showType && html`<th>Type</th>`}${showModel && html`<th>Model</th>`}<th>Platform</th><th>Username</th><th class="r">Followers</th><th class="r">Change</th><th>Status</th><th>Alerts</th></tr></thead>
       <tbody>${list.map((a) => { const d = delta(a); return html`<tr key=${a.id} onClick=${() => setEdit(a.id)}>
-        <td data-l="Model">${modelName(a.model_id)}</td><td data-l="Platform">${a.platform || '—'}</td><td data-l="Username">${a.username}</td>
+        ${showType && html`<td data-l="Type"><${Badge} text=${acctLabel(acctOf(a))} tone=${acctOf(a) === 'model' ? '' : 'gold'} /></td>`}${showModel && html`<td data-l="Model">${acctOf(a) === 'model' ? modelName(a.model_id) : '—'}</td>`}<td data-l="Platform">${a.platform || '—'}</td><td data-l="Username">${a.username}</td>
         <td class="r" data-l="Followers">${fmtNum(a.followers)}</td>
         <td class=${'r ' + (d > 0 ? 'pos' : d < 0 ? 'neg' : '')} data-l="Change">${d == null ? '—' : (d > 0 ? '▲ ' : d < 0 ? '▼ ' : '') + fmtNum(Math.abs(d)) + (a.prev_followers ? ` (${fmtNum((Math.abs(d) / a.prev_followers) * 100)}%)` : '')}</td>
         <td data-l="Status"><${Badge} text=${a.status || '—'} tone=${statusTone(a.status)} /></td>
         <td data-l="Alerts"><div class="row wrap">${accWarnings(a).map(([t, tone]) => html`<${Badge} text=${'⚠ ' + t} tone=${tone} />`)}</div></td></tr>`; })}</tbody></table></div>`}
-    ${edit === 'new' && html`<${RecordForm} entKey="social" onClose=${() => setEdit(null)} />`}
+    ${edit === 'new' && html`<${RecordForm} entKey="social" preset=${type ? { account_type: type, ...(type === 'model' ? {} : { model_id: null }) } : null} onClose=${() => setEdit(null)} />`}
     ${cur && html`<${RecordForm} key=${cur.id} entKey="social" row=${cur} onClose=${() => setEdit(null)} extra=${(row, pos) => (pos === 'bottom' ? html`<${FollowerHistory} acc=${row} />` : null)} />`}
   </div>`;
 }

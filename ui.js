@@ -112,6 +112,7 @@ function Field({ f, value, onChange, ro, modelId }) {
     case 'area': inp = html`<textarea rows="4" value=${value || ''} disabled=${ro} onInput=${(e) => onChange(e.target.value)}></textarea>`; break;
     case 'select': inp = sel(S.cfg.lists[f.list] || []); break;
     case 'stage': inp = sel(S.cfg.stages.map((s) => s.key), stageLabel, false); break;
+    case 'acct': inp = sel(ACCT, acctLabel, false); break;
     case 'model': inp = sel(S.data.models.filter((m) => mdlLv(m.id) >= 1).map((m) => m.id), modelName, f.optional ? 'General (not tied to a model)' : 'Select model'); break;
     case 'number': case 'money': case 'percent':
       inp = html`<input type="number" step="any" inputmode="decimal" value=${value == null ? '' : value} disabled=${ro} onInput=${(e) => onChange(e.target.value === '' ? null : parseFloat(e.target.value))} />`; break;
@@ -132,13 +133,16 @@ function defaultsFor(ent, fields) {
     if (f.t === 'date' && f.req) v = today();
     else if (f.t === 'select' && /status/.test(f.k)) v = (S.cfg.lists[f.list] || [])[0];
     else if (f.t === 'stage') v = (S.cfg.stages[0] || {}).key;
+    else if (f.t === 'acct') v = 'model';
     else if (f.t === 'check' && f.k === 'active') v = true;
     if (v !== undefined) setV(ent, o, f, v);
   });
   return o;
 }
+const noModel = (entKey, f, v) => entKey === 'social' && f.k === 'model_id' && acctOf(v) !== 'model';
 function validate(entKey, ent, fields, v) {
   for (const f of fields) {
+    if (noModel(entKey, f, v)) continue;
     const val = getV(ent, v, f);
     if (f.req && (val == null || val === '' || val === false)) return `"${f.l}" is required.`;
   }
@@ -183,11 +187,11 @@ function CropDialog({ bmp, res }) {
     <div class="mf"><button class="btn ghost" onClick=${() => res(null)}>Cancel</button><button class="btn" onClick=${save}>Save photo</button></div>
   </div></div>`;
 }
-function RecordForm({ entKey, row, fixed, onClose, title, onCreated, extra }) {
+function RecordForm({ entKey, row, fixed, preset, onClose, title, onCreated, extra }) {
   const ent = entOf(entKey);
   const fields = fieldsOf(entKey).filter((f) => !(fixed && f.k in fixed));
   const isNew = !row;
-  const [v, setVal] = useState(() => (row ? { ...row } : { ...defaultsFor(ent, fields), ...(fixed || {}) }));
+  const [v, setVal] = useState(() => (row ? { ...row } : { ...defaultsFor(ent, fields), ...(preset || {}), ...(fixed || {}) }));
   const [st, setSt] = useState('');
   const pending = useRef({}), timer = useRef(null), latest = useRef(v);
   const [photo, setPhoto] = useState(null);
@@ -203,7 +207,9 @@ function RecordForm({ entKey, row, fixed, onClose, title, onCreated, extra }) {
     try { await patchRec(entKey, row.id, ch, true); setSt('Saved ✓'); } catch (e) { setSt('Could not save'); fail(e); }
   };
   const change = (f, val) => {
-    const next = setV(ent, { ...latest.current }, f, val); latest.current = next; setVal(next);
+    const next = setV(ent, { ...latest.current }, f, val);
+    if (f.k === 'account_type' && val !== 'model') { next.model_id = null; if (!isNew) pending.current.model_id = null; }
+    latest.current = next; setVal(next);
     if (!isNew) {
       const col = f.custom ? 'custom' : ent.json || f.k; pending.current[col] = next[col];
       setSt('…'); clearTimeout(timer.current); timer.current = setTimeout(save, 800);
@@ -226,7 +232,7 @@ function RecordForm({ entKey, row, fixed, onClose, title, onCreated, extra }) {
     ${entKey === 'models' && html`<div class="ava-f"><${Avatar} m=${isNew ? v : live} lg preview=${photo && photo.url} /><div><strong>Profile photo</strong>
       ${!ro && html`<div class="row wrap"><button class="btn ghost sm" onClick=${pickPhoto}><${Icon} n="camera" />${(isNew ? photo : live.avatar_path) ? 'Change photo' : 'Add photo'}</button>
         ${(isNew ? photo : live.avatar_path) && html`<button class="btn danger ghost sm" onClick=${() => (isNew ? setPhoto(null) : removeAvatar(row.id))}>Remove</button>`}</div>`}</div></div>`}
-    <div class="form">${fields.map((f) => html`<${Field} key=${f.k} f=${f} value=${getV(ent, v, f)} onChange=${(x) => change(f, x)} ro=${ro} modelId=${v.model_id} />`)}</div>
+    <div class="form">${fields.filter((f) => !noModel(entKey, f, v)).map((f) => html`<${Field} key=${f.k} f=${f} value=${getV(ent, v, f)} onChange=${(x) => change(f, x)} ro=${ro} modelId=${v.model_id} />`)}</div>
     ${entKey === 'models' && row && row.age_confirmed_at && html`<p class="note">18+ confirmed: ${fmtDT(row.age_confirmed_at)}</p>`}
     ${extra && row && extra(row, 'bottom')}
   <//>`;
