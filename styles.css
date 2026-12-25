@@ -129,6 +129,7 @@ main{min-width:0}
 .dots{position:absolute;bottom:12px;left:50%;transform:translateX(-50%);display:flex;gap:6px;z-index:3;padding:6px 10px;border-radius:999px;background:rgba(6,8,13,.5)}
 .dots button{position:relative;width:20px;height:4px;border-radius:999px;border:0;background:rgba(255,255,255,.28);cursor:pointer;padding:0;overflow:hidden}
 .dots button:after{content:"";position:absolute;inset:0;border-radius:999px;background:var(--gold);transform:scaleX(0);transform-origin:left;transition:transform var(--t2) var(--ease)}.dots button.on:after{transform:scaleX(1)}
+.dots.many{gap:4px;max-width:calc(100% - 16px)}.dots.many button{width:10px;flex:0 1 10px;min-width:3px}
 .banner-manage{position:absolute;top:var(--s2);right:var(--s2);z-index:3;background:rgba(6,8,13,.6)!important;border-color:var(--line-g)!important;color:var(--gold)!important}
 .banner-empty{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:var(--s1);color:var(--muted)}.banner-empty .logo{width:144px;opacity:.9}
 .bm{display:flex;flex-direction:column;gap:var(--s2)}.bm-list{display:flex;flex-direction:column;gap:var(--s1)}

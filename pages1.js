@@ -91,11 +91,11 @@ function Banner() {
       onTouchStart=${(e) => { touch.current = e.touches[0].clientX; }} onTouchEnd=${(e) => { const dx = e.changedTouches[0].clientX - touch.current; if (!manage && n > 1 && Math.abs(dx) > 40) stepBy(dx < 0 ? 1 : -1); }}>
     ${n === 0 && html`<div class="banner-empty"><${Logo} /><p>No banner images yet.</p></div>`}
     ${items.map((b, k) => { const s = src(b); return html`<div key=${b.id} class=${'slide' + (k === idx ? ' on' : '')} aria-hidden=${k !== idx}>
-      ${s && html`<div class="slide-bg" style=${`background-image:url("${s}")`}></div>`}${s && fill && html`<img src=${s} alt=${b.title || ''} style="object-fit:cover" />`}
+      ${s && Math.min((k - idx + n) % n, (idx - k + n) % n) < 2 && html`<div class="slide-bg" style=${`background-image:url("${s}")`}></div>`}${s && fill && html`<img src=${s} alt=${b.title || ''} style="object-fit:cover" />`}
       ${fill && b.title && html`<div class="slide-cap">${b.title}</div>`}</div>`; })}
     ${n > 0 && !fill && html`<${Gallery3} items=${items} pos=${pos} src=${src} go=${stepBy} />`}
     ${n > 1 && html`<button class="nav prev" aria-label="Previous" onClick=${() => stepBy(-1)}><${Icon} n="left" /></button><button class="nav next" aria-label="Next" onClick=${() => stepBy(1)}><${Icon} n="right" /></button>
-      <div class="dots">${items.map((b, k) => html`<button key=${b.id} class=${k === idx ? 'on' : ''} aria-label=${'Image ' + (k + 1)} onClick=${() => jump(k)}></button>`)}</div>`}
+      <div class=${'dots' + (n > 12 ? ' many' : '')}>${items.map((b, k) => html`<button key=${b.id} class=${k === idx ? 'on' : ''} aria-label=${'Image ' + (k + 1)} onClick=${() => jump(k)}></button>`)}</div>`}
     ${secLv('home') >= 2 && html`<button class="btn ghost sm banner-manage" onClick=${() => setManage(true)}><${Icon} n="image" />Manage banner</button>`}
     ${manage && html`<${Modal} title="Banner management" wide onClose=${() => setManage(false)}><${BannerManager} /><//>`}
   </div>`;
